@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OIO — Class Schedule, Tasks, Attendance &amp; Project Hub</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="OIO" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-btn[aria-selected="true"] {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .tab-btn[aria-selected="false"] {
+      color: #475569;
+    }
+    .tab-btn[aria-selected="false"]:hover {
+      background-color: #e2e8f0;
+      color: #0f172a;
+    }
+    .fade-in {
+      animation: fadeIn 0.18s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold text-base flex items-center justify-center shadow-sm">
+            OIO
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">OIO Workspace</h1>
+            <p class="text-xs text-slate-500">Group 30 &bull; Schedule, Reminders, Attendance &amp; Projects</p>
+          </div>
+        </div>
+        <div class="md:hidden flex items-center gap-1.5">
+          <button id="switchUserBtnMobile" type="button" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1.5 rounded-lg border border-indigo-200">
+            Switch ID
+          </button>
+          <button id="resetDemoBtn" type="button" class="hidden text-xs font-medium text-slate-500 hover:text-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Single-line Navigation Tabs -->
+      <nav class="flex items-center gap-1 overflow-x-auto pb-0.5 md:pb-0" role="tablist" aria-label="OIO Sections">
+        <button type="button" role="tab" aria-selected="true" data-tab="schedule" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+          <i data-lucide="calendar-days" class="w-4 h-4"></i>
+          <span>Schedule</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="tasks" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+          <i data-lucide="bell-ring" class="w-4 h-4"></i>
+          <span>Reminders</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="attendance" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+          <i data-lucide="vote" class="w-4 h-4"></i>
+          <span>Attendance</span>
+        </button>
+        <button type="button" role="tab" aria-selected="false" data-tab="projects" class="tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors flex items-center gap-1.5">
+          <i data-lucide="megaphone" class="w-4 h-4"></i>
+          <span>Projects</span>
+        </button>
+        <button id="adminTabBtn" type="button" role="tab" aria-selected="false" data-tab="admin" class="hidden tab-btn whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors items-center gap-1.5">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
+          <span>Site Admin</span>
+        </button>
+        <div id="userSessionPill" class="hidden md:inline-flex items-center gap-2 ml-2 pl-2.5 pr-1.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-xs">
+          <span id="userSessionText" class="font-semibold text-indigo-900"></span>
+          <span id="userRoleBadge" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-600 text-white"></span>
+          <button id="switchUserBtn" type="button" class="px-2 py-0.5 rounded bg-white text-indigo-700 hover:bg-indigo-100 font-medium border border-indigo-200 transition-colors">Switch ID</button>
+        </div>
+        <button id="installPwaBtn" type="button" class="hidden items-center gap-1 ml-1 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 px-2.5 py-1.5 rounded-lg transition-colors">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Install App</span>
+        </button>
+        <button id="resetDemoBtnDesktop" type="button" class="hidden items-center gap-1 ml-1 text-xs font-medium text-slate-500 hover:text-slate-900 px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors" title="Reset sample data (OIOA01 only)">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span>Reset</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Summary KPI Strip -->
+  <section class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="kpiStrip"></div>
+  </section>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 flex-1">
+    <!-- TAB 1: SCHEDULE CALENDAR -->
+    <section id="panel-schedule" class="tab-panel fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-900">Class Schedule Calendar</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Synced with your Dec 2026 class timetable. Click any class to launch an attendance vote.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="weekSelect" class="text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="2026-12-21">Week of Dec 21 – Dec 27</option>
+              <option value="2026-12-28">Week of Dec 28 – Jan 3</option>
+              <option value="all">All Scheduled Days</option>
+            </select>
+            <select id="subjectFilter" class="text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="all">All Subjects</option>
+            </select>
+            <button id="openAddClassBtn" type="button" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Add Class</span>
+            </button>
+          </div>
+        </div>
+        <div id="scheduleGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TASK REMINDERS -->
+    <section id="panel-tasks" class="tab-panel hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-900">Task &amp; Homework Reminders</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Track assignments with 1-day-before alerts and priority tags.</p>
+          </div>
+          <button id="openAddTaskBtn" type="button" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition-colors self-start sm:self-auto">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Add Reminder</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+          <div class="flex items-center gap-1.5" id="taskFilterBtns">
+            <button type="button" data-task-filter="all" class="task-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white">All</button>
+            <button type="button" data-task-filter="pending" class="task-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">Pending</button>
+            <button type="button" data-task-filter="completed" class="task-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200">Completed</button>
+          </div>
+          <select id="taskPriorityFilter" class="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700">
+            <option value="all">All Priorities</option>
+            <option value="High">High Priority</option>
+            <option value="Medium">Medium Priority</option>
+            <option value="Low">Low Priority</option>
+          </select>
+        </div>
+
+        <div id="tasksList" class="divide-y divide-slate-100 mt-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ATTENDANCE VOTING -->
+    <section id="panel-attendance" class="tab-panel hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-900">Class Attendance Voting</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Vote on upcoming sessions so classmates know who is attending, running late, or absent.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5">
+              <i data-lucide="id-card" class="w-3.5 h-3.5 text-indigo-600"></i>
+              <span class="text-xs text-indigo-700">Voting as:</span>
+              <input id="voterNameInput" type="text" value="Sayed Rakib" readonly class="w-28 text-xs font-semibold text-indigo-950 bg-transparent focus:outline-none cursor-default" aria-label="Signed-in voter" />
+            </div>
+            <button id="openAddPollBtn" type="button" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>New Poll</span>
+            </button>
+          </div>
+        </div>
+        <div id="attendancePollsList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PROJECT ASSIGNMENTS & PROMOTION -->
+    <section id="panel-projects" class="tab-panel hidden fade-in space-y-4">
+      <!-- Promoted Spotlight Banner -->
+      <div id="promotedBanner" class="bg-gradient-to-r from-indigo-600 to-violet-600 rounded-2xl p-4 sm:p-5 text-white shadow-sm"></div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-900">Project Assignments Board</h2>
+            <p class="text-xs sm:text-sm text-slate-500">See who owns each project and toggle <strong>Promote</strong> to spotlight key assignments at the top.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" id="projectScopeToggle">
+              <button type="button" data-proj-scope="mine" class="proj-scope-btn px-2.5 py-1.5 rounded-md text-xs font-medium bg-white text-slate-900 shadow-2xs">My Assigned</button>
+              <button type="button" data-proj-scope="all" class="proj-scope-btn px-2.5 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">All Group</button>
+            </div>
+            <select id="projectStatusFilter" class="text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700">
+              <option value="all">All Statuses</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Review">In Review</option>
+              <option value="Completed">Completed</option>
+            </select>
+            <button id="openAddProjectBtn" type="button" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition-colors">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Assign Project</span>
+            </button>
+          </div>
+        </div>
+        <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </div>
+    </section>
+    <!-- TAB 5: SITE ADMIN (OIOA01 ONLY) -->
+    <section id="panel-admin" class="tab-panel hidden fade-in space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full mb-1.5">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+              <span>Super Admin &bull; OIOA01 Exclusive</span>
+            </div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-900">Website Code, Branding &amp; Access Control</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Only <strong>Sayed Rakib (OIOA01)</strong> can modify site settings, export/import workspace data, or reset the app.</p>
+          </div>
+          <button id="exportJsonBtn" type="button" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition-colors self-start">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span>Export JSON Backup</span>
+          </button>
+        </div>
+
+        <form id="siteConfigForm" class="grid grid-cols-1 md:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Workspace Title</label>
+            <input id="siteTitleInput" type="text" class="w-full text-sm bg-white border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Workspace Subtitle</label>
+            <input id="siteSubtitleInput" type="text" class="w-full text-sm bg-white border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+          <div class="md:col-span-2 flex justify-end">
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-medium px-4 py-2 rounded-lg transition-colors">Save Site Settings</button>
+          </div>
+        </form>
+
+        <div>
+          <h3 class="text-sm font-semibold text-slate-900 mb-2">Authorized OIO Member Roster (11 IDs)</h3>
+          <div id="adminRosterList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Assigned ID Login Overlay -->
+  <div id="loginOverlay" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white font-bold text-base flex items-center justify-center shadow-sm">OIO</div>
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">Sign in with Assigned ID</h2>
+          <p class="text-xs text-slate-500">Access your class schedule, attendance polls, and assigned projects.</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-3">
+        <div>
+          <label for="loginIdInput" class="block text-xs font-medium text-slate-700 mb-1">Assigned OIO ID</label>
+          <input id="loginIdInput" type="text" required autocomplete="off" placeholder="Enter your assigned ID (e.g. OIOA01 or OIOB01)" class="w-full text-sm uppercase border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <p id="loginErrorMsg" class="hidden text-xs text-rose-600 font-medium"></p>
+        <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 rounded-xl transition-colors">
+          Verify &amp; Enter Workspace
+        </button>
+      </form>
+      <p class="text-[11px] text-slate-400 text-center">Restricted access &bull; Only pre-assigned OIO IDs can sign in.</p>
+    </div>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div id="modalBackdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="text-base font-semibold text-slate-900">Modal</h3>
+        <button id="closeModalBtn" type="button" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toastMsg">Saved</span>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'oio_workspace_state_v3';
+
+    const AUTHORIZED_MEMBERS = [
+      { id: 'OIOA01', name: 'Sayed Rakib', access: 'superadmin', label: 'Site Admin' },
+      { id: 'OIOA02', name: 'Safrin Middya', access: 'admin', label: 'Admin' },
+      { id: 'OIOB01', name: 'Imran Farhad', access: 'member', label: 'Member' },
+      { id: 'OIOB02', name: 'Abdul Nayeem', access: 'attendance_mod', label: 'Attendance Mod' },
+      { id: 'OIOB03', name: 'Sani Rahaman', access: 'member', label: 'Member' },
+      { id: 'OIOB05', name: 'Rajannya Barui', access: 'member', label: 'Member' },
+      { id: 'OIOB06', name: 'Noorseba Banu', access: 'member', label: 'Member' },
+      { id: 'OIOB07', name: 'Raisa Mondal', access: 'member', label: 'Member' },
+      { id: 'OIOB08', name: 'Ruksar Parvin', access: 'member', label: 'Member' },
+      { id: 'OIOB09', name: 'Parsha Munshi', access: 'member', label: 'Member' },
+      { id: 'OIOB00', name: 'Suhana Parvin', access: 'member', label: 'Member' }
+    ];
+
+    const DEFAULT_CLASSES = [
+      { id: 'c1', date: '2026-12-21', start: '08:00', end: '09:35', subject: 'Medical Biology', location: 'Administration corpus, 411', instructor: 'Myrzagaliyeva Elnura Bayterekovna' },
+      { id: 'c2', date: '2026-12-21', start: '10:00', end: '11:35', subject: 'Medical Physics and Higher Mathematics', location: 'Administration corpus, 414', instructor: 'Ismailova Chinara Samatovna' },
+      { id: 'c3', date: '2026-12-21', start: '12:00', end: '13:35', subject: 'Russian Language', location: 'Virtual Clinic, 307', instructor: 'Alymkulova Nuriya Nasipkulovna' },
+      { id: 'c4', date: '2026-12-22', start: '08:00', end: '09:35', subject: 'Anatomy (Macro and Microanatomy)', location: 'Morphological corpus 1, 401', instructor: 'Teshebaeva Adelya Sharshenbekovna' },
+      { id: 'c5', date: '2026-12-22', start: '10:00', end: '11:35', subject: 'Anatomy (Macro and Microanatomy)', location: 'Morphological corpus 1, 401', instructor: 'Teshebaeva Adelya Sharshenbekovna' },
+      { id: 'c6', date: '2026-12-22', start: '12:00', end: '13:35', subject: 'Medical Biology', location: 'Administration corpus, 411', instructor: 'Myrzagaliyeva Elnura Bayterekovna' },
+      { id: 'c7', date: '2026-12-22', start: '15:00', end: '16:35', subject: 'Chemistry (General and Bioorganic)', location: 'Administration corpus, 423', instructor: 'Makeshova Aizada Dyushonkulovna' },
+      { id: 'c8', date: '2026-12-23', start: '08:00', end: '09:35', subject: 'Medical Physics and Higher Mathematics', location: 'Administration corpus, 414', instructor: 'Ismailova Chinara Samatovna' },
+      { id: 'c9', date: '2026-12-23', start: '10:00', end: '11:35', subject: 'Latin Language', location: 'Virtual Clinic, 318', instructor: 'Kochkorbayeva Chynara Itibayevna' },
+      { id: 'c10', date: '2026-12-23', start: '12:00', end: '13:35', subject: 'Anatomy (Macro and Microanatomy)', location: 'Morphological corpus 1, 303', instructor: 'Teshebaeva Adelya Sharshenbekovna' },
+      { id: 'c11', date: '2026-12-23', start: '15:00', end: '16:35', subject: 'Anatomy (Macro and Microanatomy)', location: 'Morphological corpus 1, 303', instructor: 'Teshebaeva Adelya Sharshenbekovna' },
+      { id: 'c12', date: '2026-12-24', start: '08:00', end: '09:35', subject: 'Anatomy (Macro and Microanatomy)', location: 'Morphological corpus 1, 302', instructor: 'Teshebaeva Adelya Sharshenbekovna' },
+      { id: 'c13', date: '2026-12-24', start: '10:00', end: '11:35', subject: 'Anatomy (Macro and Microanatomy)', location: 'Morphological corpus 1, 302', instructor: 'Teshebaeva Adelya Sharshenbekovna' },
+      { id: 'c14', date: '2026-12-24', start: '12:00', end: '13:35', subject: 'Medical Biology', location: 'Administration corpus, 411', instructor: 'Myrzagaliyeva Elnura Bayterekovna' },
+      { id: 'c15', date: '2026-12-24', start: '15:00', end: '16:35', subject: 'Medical Biology', location: 'Administration corpus, 411', instructor: 'Myrzagaliyeva Elnura Bayterekovna' },
+      { id: 'c16', date: '2026-12-25', start: '08:00', end: '09:35', subject: 'Russian Language', location: 'Virtual Clinic, 307', instructor: 'Alymkulova Nuriya Nasipkulovna' },
+      { id: 'c17', date: '2026-12-25', start: '10:00', end: '11:35', subject: 'Russian Language', location: 'Virtual Clinic, 307', instructor: 'Alymkulova Nuriya Nasipkulovna' },
+      { id: 'c18', date: '2026-12-25', start: '12:00', end: '13:35', subject: 'Normal Physiology', location: 'Morphological corpus 1/2-002 Lec hall', instructor: 'Asankadyrov Mairambek Asankadyrovich' },
+      { id: 'c19', date: '2026-12-25', start: '15:00', end: '16:35', subject: 'Medical Biology', location: 'Administration corpus, 411', instructor: 'Myrzagaliyeva Elnura Bayterekovna' },
+      { id: 'c20', date: '2026-12-26', start: '08:00', end: '09:35', subject: 'Biochemistry', location: 'Morphological corpus 1/2-304', instructor: 'Zhaparalieva Cholpon Omorbekovna' },
+      { id: 'c21', date: '2026-12-26', start: '10:00', end: '11:35', subject: 'Russian Language', location: 'Virtual Clinic, 307', instructor: 'Alymkulova Nuriya Nasipkulovna' },
+      { id: 'c22', date: '2026-12-26', start: '12:00', end: '13:35', subject: 'Normal Physiology', location: 'Morphological corpus 1/2-002 Lec hall', instructor: 'Asankadyrov Mairambek Asankadyrovich' },
+      { id: 'c23', date: '2026-12-26', start: '15:00', end: '16:35', subject: 'Medical Biology', location: 'Administration corpus, 411', instructor: 'Myrzagaliyeva Elnura Bayterekovna' },
+      { id: 'c24', date: '2026-12-28', start: '08:00', end: '09:35', subject: 'Medical Biology', location: 'Administration corpus, 411', instructor: 'Myrzagaliyeva Elnura Bayterekovna' },
+      { id: 'c25', date: '2026-12-28', start: '10:00', end: '11:35', subject: 'Medical Physics and Higher Mathematics', location: 'Administration corpus, 414', instructor: 'Ismailova Chinara Samatovna' },
+      { id: 'c26', date: '2026-12-28', start: '12:00', end: '13:35', subject: 'Russian Language', location: 'Virtual Clinic, 307', instructor: 'Alymkulova Nuriya Nasipkulovna' },
+      { id: 'c27', date: '2026-12-29', start: '08:00', end: '09:35', subject: 'Anatomy (Macro and Microanatomy)', location: 'Morphological corpus 1, 401', instructor: 'Teshebaeva Adelya Sharshenbekovna' },
+      { id: 'c28', date: '2026-12-29', start: '10:00', end: '11:35', subject: 'Anatomy (Macro and Microanatomy)', location: 'Morphological corpus 1, 401', instructor: 'Teshebaeva Adelya Sharshenbekovna' },
+      { id: 'c29', date: '2026-12-29', start: '15:00', end: '16:35', subject: 'Chemistry (General and Bioorganic)', location: 'Administration corpus, 423', instructor: 'Makeshova Aizada Dyushonkulovna' },
+      { id: 'c30', date: '2026-12-30', start: '12:00', end: '13:35', subject: 'Medical Physics and Higher Mathematics', location: 'Administration corpus, 414', instructor: 'Ismailova Chinara Samatovna' },
+      { id: 'c31', date: '2026-12-30', start: '15:00', end: '16:35', subject: 'Medical Physics and Higher Mathematics', location: 'Administration corpus, 414', instructor: 'Ismailova Chinara Samatovna' }
+    ];
+
+    const DEFAULT_TASKS = [
+      { id: 't1', title: 'Review Cell Membrane Transport notes', subject: 'Medical Biology', dueDate: '2026-12-20', remindRule: '1 day before', priority: 'High', done: false },
+      { id: 't2', title: 'Complete Redox & Electrochemistry problem set', subject: 'Chemistry', dueDate: '2026-12-21', remindRule: '1 day before', priority: 'High', done: false },
+      { id: 't3', title: 'Prepare Anatomy osteology & joints flashcards', subject: 'Anatomy', dueDate: '2026-12-21', remindRule: '1 day before', priority: 'Medium', done: false },
+      { id: 't4', title: 'Day 1 Coding Plan: Pseudocode exercises', subject: 'Coding Plan', dueDate: '2026-12-13', remindRule: 'Same day', priority: 'Low', done: false }
+    ];
+
+    const DEFAULT_POLLS = [
+      {
+        id: 'p1',
+        title: 'Medical Biology (Mon, Dec 21 • 08:00)',
+        location: 'Administration corpus, 411',
+        votes: { 'Sayed Rakib (OIOA01)': 'Attending', 'Safrin Middya (OIOA02)': 'Attending', 'Imran Farhad (OIOB01)': 'Late', 'Abdul Nayeem (OIOB02)': 'Attending' }
+      },
+      {
+        id: 'p2',
+        title: 'Anatomy Lab (Tue, Dec 22 • 08:00)',
+        location: 'Morphological corpus 1, 401',
+        votes: { 'Sayed Rakib (OIOA01)': 'Attending', 'Safrin Middya (OIOA02)': 'Attending', 'Raisa Mondal (OIOB07)': 'Attending', 'Ruksar Parvin (OIOB08)': 'Absent' }
+      }
+    ];
+
+    const DEFAULT_PROJECTS = [
+      {
+        id: 'pr1',
+        title: 'Embryology Staging & Microscopy Deck',
+        assigneeId: 'OIOA01',
+        assignee: 'Sayed Rakib',
+        role: 'Lead & Visuals',
+        dueDate: '2026-12-20',
+        status: 'In Progress',
+        promoted: true,
+        summary: 'Carnegie staging slides, somite counts, and biometric measurement tables.'
+      },
+      {
+        id: 'pr2',
+        title: 'Medical Physics Lab #2: Thermal Conductivity',
+        assigneeId: 'OIOA02',
+        assignee: 'Safrin Middya',
+        role: 'Data & Calculations',
+        dueDate: '2026-12-23',
+        status: 'Review',
+        promoted: true,
+        summary: 'Experimental write-up and error analysis for Group 30.'
+      },
+      {
+        id: 'pr3',
+        title: 'Bioorganic Chemistry Mechanisms Cheatsheet',
+        assigneeId: 'OIOB01',
+        assignee: 'Imran Farhad',
+        role: 'Summary & Diagrams',
+        dueDate: '2026-12-26',
+        status: 'In Progress',
+        promoted: false,
+        summary: 'Reaction pathways and oxidation-reduction examples for quiz prep.'
+      },
+      {
+        id: 'pr4',
+        title: 'Russian Clinical Dialogue Practice Script',
+        assigneeId: 'OIOB07',
+        assignee: 'Raisa Mondal',
+        role: 'Script & Audio',
+        dueDate: '2026-12-25',
+        status: 'Completed',
+        promoted: false,
+        summary: 'Patient intake phrases for Virtual Clinic 307 session.'
+      }
+    ];
+
+    function cloneDefaults() {
+      return {
+        currentUser: null,
+        siteTitle: 'OIO Workspace',
+        siteSubtitle: 'Group 30 • Schedule, Reminders, Attendance & Projects',
+        activeTab: 'schedule',
+        weekFilter: '2026-12-21',
+        subjectFilter: 'all',
+        taskFilter: 'all',
+        taskPriorityFilter: 'all',
+        projectScope: 'mine',
+        projectStatusFilter: 'all',
+        voterName: '',
+        classes: JSON.parse(JSON.stringify(DEFAULT_CLASSES)),
+        tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
+        polls: JSON.parse(JSON.stringify(DEFAULT_POLLS)),
+        projects: JSON.parse(JSON.stringify(DEFAULT_PROJECTS))
+      };
+    }
+
+    function isAdmin() {
+      return Boolean(state.currentUser && (state.currentUser.access === 'admin' || state.currentUser.access === 'superadmin'));
+    }
+
+    function isSuperAdmin() {
+      return Boolean(state.currentUser && state.currentUser.access === 'superadmin');
+    }
+
+    function canManageAttendance() {
+      return Boolean(state.currentUser && (state.currentUser.access === 'attendance_mod' || state.currentUser.access === 'admin' || state.currentUser.access === 'superadmin'));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return cloneDefaults();
+        const parsed = JSON.parse(raw);
+        return { ...cloneDefaults(), ...parsed };
+      } catch (e) {
+        return cloneDefaults();
+      }
+    }
+
+    let state = loadState();
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toastMsg');
+      toastMsg.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDayLabel(isoDate) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+    }
+
+    function getSubjectColor(subject) {
+      const s = subject.toLowerCase();
+      if (s.includes('anatomy')) return 'bg-rose-50 text-rose-700 border-rose-200';
+      if (s.includes('biology')) return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (s.includes('physics')) return 'bg-sky-50 text-sky-700 border-sky-200';
+      if (s.includes('chemistry') || s.includes('biochemistry')) return 'bg-amber-50 text-amber-700 border-amber-200';
+      if (s.includes('russian') || s.includes('latin')) return 'bg-violet-50 text-violet-700 border-violet-200';
+      return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function renderKPIs() {
+      const pendingTasks = state.tasks.filter(t => !t.done).length;
+      const promotedCount = state.projects.filter(p => p.promoted).length;
+      const totalVotes = state.polls.reduce((acc, p) => acc + Object.keys(p.votes).length, 0);
+
+      const items = [
+        { label: 'Scheduled Classes', value: state.classes.length, sub: 'Dec 21 – Dec 30', icon: 'calendar', color: 'text-indigo-600 bg-indigo-50' },
+        { label: 'Pending Reminders', value: pendingTasks, sub: `${state.tasks.length - pendingTasks} completed`, icon: 'bell', color: 'text-amber-600 bg-amber-50' },
+        { label: 'Attendance Polls', value: state.polls.length, sub: `${totalVotes} total votes`, icon: 'users', color: 'text-emerald-600 bg-emerald-50' },
+        { label: 'Promoted Projects', value: promotedCount, sub: `${state.projects.length} total assigned`, icon: 'sparkles', color: 'text-violet-600 bg-violet-50' }
+      ];
+
+      document.getElementById('kpiStrip').innerHTML = items.map(item => `
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center gap-3 shadow-2xs">
+          <div class="w-10 h-10 rounded-xl ${item.color} flex items-center justify-center shrink-0">
+            <i data-lucide="${item.icon}" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs text-slate-500 truncate">${item.label}</p>
+            <div class="flex items-baseline gap-2">
+              <span class="text-lg font-bold text-slate-900">${item.value}</span>
+              <span class="text-[11px] text-slate-400 truncate">${item.sub}</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      saveState();
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.setAttribute('aria-selected', btn.dataset.tab === tabName ? 'true' : 'false');
+      });
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `panel-${tabName}`);
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function populateSubjectFilter() {
+      const select = document.getElementById('subjectFilter');
+      const current = state.subjectFilter;
+      const subjects = Array.from(new Set(state.classes.map(c => c.subject))).sort();
+      select.innerHTML = '<option value="all">All Subjects</option>' +
+        subjects.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      select.value = subjects.includes(current) ? current : 'all';
+    }
+
+    function renderSchedule() {
+      populateSubjectFilter();
+      document.getElementById('weekSelect').value = state.weekFilter;
+
+      let filtered = state.classes.slice();
+      if (state.weekFilter === '2026-12-21') {
+        filtered = filtered.filter(c => c.date >= '2026-12-21' && c.date <= '2026-12-27');
+      } else if (state.weekFilter === '2026-12-28') {
+        filtered = filtered.filter(c => c.date >= '2026-12-28' && c.date <= '2027-01-03');
+      }
+      if (state.subjectFilter !== 'all') {
+        filtered = filtered.filter(c => c.subject === state.subjectFilter);
+      }
+
+      const grouped = {};
+      filtered.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start)).forEach(c => {
+        if (!grouped[c.date]) grouped[c.date] = [];
+        grouped[c.date].push(c);
+      });
+
+      const grid = document.getElementById('scheduleGrid');
+      const dates = Object.keys(grouped);
+      if (dates.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-10 text-sm text-slate-500">No classes match this filter. Try switching weeks or adding a class.</div>`;
+        return;
+      }
+
+      grid.innerHTML = dates.map(date => {
+        const dayClasses = grouped[date];
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span class="text-sm font-semibold text-slate-900">${formatDayLabel(date)}</span>
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">${dayClasses.length} ${dayClasses.length === 1 ? 'class' : 'classes'}</span>
+            </div>
+            <div class="space-y-2">
+              ${dayClasses.map(cls => `
+                <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-2xs hover:border-indigo-300 transition-colors">
+                  <div class="flex items-start justify-between gap-2">
+                    <span class="inline-block text-[11px] font-semibold px-2 py-0.5 rounded-md border ${getSubjectColor(cls.subject)}">${escapeHtml(cls.subject)}</span>
+                    ${isAdmin() ? `<button type="button" data-delete-class="${cls.id}" class="text-slate-300 hover:text-rose-500 p-0.5" title="Remove class">
+                      <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>` : ''}
+                  </div>
+                  <div class="mt-2 text-xs text-slate-700 font-medium flex items-center gap-1.5">
+                    <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+                    <span>${escapeHtml(cls.start)} – ${escapeHtml(cls.end)}</span>
+                  </div>
+                  <div class="mt-1 text-xs text-slate-500 flex items-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    <span class="truncate">${escapeHtml(cls.location)}</span>
+                  </div>
+                  ${cls.instructor ? `<div class="mt-1 text-[11px] text-slate-400 truncate">${escapeHtml(cls.instructor)}</div>` : ''}
+                  ${canManageAttendance() ? `<button type="button" data-poll-from-class="${cls.id}" class="mt-2.5 w-full text-[11px] font-medium text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 py-1.5 rounded-lg transition-colors">
+                    Create Attendance Poll
+                  </button>` : ''}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTasks() {
+      document.querySelectorAll('.task-filter-btn').forEach(btn => {
+        const active = btn.dataset.taskFilter === state.taskFilter;
+        btn.className = `task-filter-btn px-3 py-1.5 rounded-lg text-xs font-medium ${active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+      });
+      document.getElementById('taskPriorityFilter').value = state.taskPriorityFilter;
+
+      let list = state.tasks.slice();
+      if (state.taskFilter === 'pending') list = list.filter(t => !t.done);
+      if (state.taskFilter === 'completed') list = list.filter(t => t.done);
+      if (state.taskPriorityFilter !== 'all') list = list.filter(t => t.priority === state.taskPriorityFilter);
+
+      const container = document.getElementById('tasksList');
+      if (list.length === 0) {
+        container.innerHTML = `<div class="py-10 text-center text-sm text-slate-500">No reminders in this view. Add a new reminder above.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const pBadge = t.priority === 'High'
+          ? 'bg-rose-50 text-rose-700 border-rose-200'
+          : t.priority === 'Medium'
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-slate-100 text-slate-600 border-slate-200';
+        return `
+          <div class="py-3 flex items-center justify-between gap-3">
+            <label class="flex items-start gap-3 cursor-pointer min-w-0 flex-1">
+              <input type="checkbox" data-toggle-task="${t.id}" ${t.done ? 'checked' : ''} class="mt-0.5 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <div class="min-w-0">
+                <p class="text-sm font-medium ${t.done ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(t.title)}</p>
+                <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500">
+                  <span class="font-medium text-indigo-600">${escapeHtml(t.subject)}</span>
+                  <span>&bull; Due ${escapeHtml(t.dueDate)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">Alert: ${escapeHtml(t.remindRule)}</span>
+                </div>
+              </div>
+            </label>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-[11px] font-medium px-2 py-0.5 rounded-full border ${pBadge}">${escapeHtml(t.priority)}</span>
+              ${isAdmin() ? `<button type="button" data-delete-task="${t.id}" class="text-slate-300 hover:text-rose-500 p-1" title="Delete reminder">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAttendance() {
+      document.getElementById('voterNameInput').value = state.voterName;
+      const container = document.getElementById('attendancePollsList');
+      if (state.polls.length === 0) {
+        container.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-slate-500">No attendance polls yet. Click "New Poll" or pick a class from Schedule.</div>`;
+        return;
+      }
+
+      const voter = state.currentUser ? `${state.currentUser.name} (${state.currentUser.id})` : ((state.voterName || 'Guest').trim() || 'Guest');
+      container.innerHTML = state.polls.map(poll => {
+        const entries = Object.entries(poll.votes || {});
+        const total = entries.length;
+        const counts = { Attending: 0, Late: 0, Absent: 0 };
+        entries.forEach(([, v]) => { if (counts[v] !== undefined) counts[v]++; });
+        const myVote = poll.votes[voter];
+
+        const bars = [
+          { key: 'Attending', label: 'Attending', bar: 'bg-emerald-500', activeBtn: 'bg-emerald-600 text-white border-emerald-600' },
+          { key: 'Late', label: 'Running Late', bar: 'bg-amber-500', activeBtn: 'bg-amber-500 text-white border-amber-500' },
+          { key: 'Absent', label: 'Absent', bar: 'bg-rose-500', activeBtn: 'bg-rose-600 text-white border-rose-600' }
+        ];
+
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-900">${escapeHtml(poll.title)}</h3>
+                  <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(poll.location || 'Campus')}</p>
+                </div>
+                ${canManageAttendance() ? `<button type="button" data-delete-poll="${poll.id}" class="text-slate-300 hover:text-rose-500 p-1" title="Delete poll">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>` : ''}
+              </div>
+
+              <div class="mt-3 space-y-2">
+                ${bars.map(b => {
+                  const pct = total > 0 ? Math.round((counts[b.key] / total) * 100) : 0;
+                  return `
+                    <div>
+                      <div class="flex justify-between text-xs mb-1">
+                        <span class="font-medium text-slate-700">${b.label}</span>
+                        <span class="text-slate-500">${counts[b.key]} (${pct}%)</span>
+                      </div>
+                      <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+                        <div class="h-full ${b.bar} transition-all duration-300" style="width: ${pct}%"></div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-200/80 space-y-2.5">
+              <div class="grid grid-cols-3 gap-1.5">
+                ${bars.map(b => `
+                  <button type="button" data-vote-poll="${poll.id}" data-vote-choice="${b.key}" class="text-xs font-medium py-1.5 px-2 rounded-lg border transition-colors ${myVote === b.key ? b.activeBtn : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'}">
+                    ${b.label}
+                  </button>
+                `).join('')}
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${entries.map(([name, choice]) => {
+                  const pill = choice === 'Attending' ? 'bg-emerald-100 text-emerald-800' : choice === 'Late' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800';
+                  return `<span class="text-[11px] px-2 py-0.5 rounded-full ${pill}">${escapeHtml(name)}: ${escapeHtml(choice)}</span>`;
+                }).join('')}
+              </div>
+              ${canManageAttendance() ? `
+                <div class="mt-2 pt-2 border-t border-slate-200/70 space-y-1.5">
+                  <p class="text-[11px] font-semibold text-indigo-700">Alter Member Attendance</p>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <select data-mod-member-select="${poll.id}" class="flex-1 min-w-[140px] text-[11px] bg-white border border-slate-200 rounded-lg px-2 py-1 text-slate-700" aria-label="Select member to update attendance">
+                      ${AUTHORIZED_MEMBERS.map(m => `<option value="${escapeHtml(m.name)} (${escapeHtml(m.id)})">${escapeHtml(m.name)} (${escapeHtml(m.id)})</option>`).join('')}
+                    </select>
+                    <button type="button" data-mod-vote-poll="${poll.id}" data-mod-choice="Attending" class="text-[11px] font-medium px-2 py-1 rounded bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200">Attending</button>
+                    <button type="button" data-mod-vote-poll="${poll.id}" data-mod-choice="Late" class="text-[11px] font-medium px-2 py-1 rounded bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200">Late</button>
+                    <button type="button" data-mod-vote-poll="${poll.id}" data-mod-choice="Absent" class="text-[11px] font-medium px-2 py-1 rounded bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200">Absent</button>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function isAssignedToCurrentUser(p) {
+      if (!state.currentUser) return false;
+      if (p.assigneeId && p.assigneeId.toUpperCase() === state.currentUser.id.toUpperCase()) return true;
+      return (p.assignee || '').toLowerCase() === state.currentUser.name.toLowerCase();
+    }
+
+    function renderProjects() {
+      document.getElementById('projectStatusFilter').value = state.projectStatusFilter;
+      document.querySelectorAll('.proj-scope-btn').forEach(btn => {
+        const active = btn.dataset.projScope === state.projectScope;
+        btn.className = `proj-scope-btn px-2.5 py-1.5 rounded-md text-xs font-medium ${active ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-600 hover:text-slate-900'}`;
+      });
+
+      const promoted = state.projects.filter(p => p.promoted);
+      const banner = document.getElementById('promotedBanner');
+      if (promoted.length === 0) {
+        banner.innerHTML = `
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs uppercase tracking-wider font-semibold text-indigo-100">Promoted Project Spotlight</p>
+              <p class="text-sm mt-1 text-white/90">No projects promoted yet. Click <strong>Promote</strong> on any assignment below to highlight who owns it.</p>
+            </div>
+          </div>
+        `;
+      } else {
+        banner.innerHTML = `
+          <div class="flex items-center gap-2 mb-2.5">
+            <i data-lucide="megaphone" class="w-4 h-4 text-amber-300"></i>
+            <span class="text-xs uppercase tracking-wider font-semibold text-indigo-100">Promoted Project Assignments (${promoted.length})</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            ${promoted.map(p => `
+              <div class="bg-white/15 backdrop-blur-xs rounded-xl p-3 border border-white/20">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-semibold text-white truncate">${escapeHtml(p.title)}</span>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/20 text-white shrink-0">${escapeHtml(p.status)}</span>
+                </div>
+                <p class="text-xs text-indigo-100 mt-1">Assigned to <strong class="text-white">${escapeHtml(p.assignee)}</strong> &bull; ${escapeHtml(p.role)} &bull; Due ${escapeHtml(p.dueDate)}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+
+      let list = state.projects.slice();
+      if (state.projectScope === 'mine' && state.currentUser) {
+        list = list.filter(isAssignedToCurrentUser);
+      }
+      if (state.projectStatusFilter !== 'all') {
+        list = list.filter(p => p.status === state.projectStatusFilter);
+      }
+
+      const grid = document.getElementById('projectsGrid');
+      if (list.length === 0) {
+        const msg = state.projectScope === 'mine' && state.currentUser
+          ? `No projects assigned to ${escapeHtml(state.currentUser.name)} (${escapeHtml(state.currentUser.id)}) yet. Switch to "All Group" or assign a new project.`
+          : 'No projects match this status filter.';
+        grid.innerHTML = `<div class="col-span-full py-10 text-center text-sm text-slate-500">${msg}</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(p => {
+        const statusColor = p.status === 'Completed'
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : p.status === 'Review'
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-sky-50 text-sky-700 border-sky-200';
+        return `
+          <div class="rounded-xl border ${p.promoted ? 'border-indigo-300 ring-1 ring-indigo-100' : 'border-slate-200'} bg-white p-4 flex flex-col justify-between gap-3 shadow-2xs">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-semibold text-slate-900">${escapeHtml(p.title)}</h3>
+                  ${isAssignedToCurrentUser(p) ? '<span class="inline-block mt-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Assigned to you</span>' : ''}
+                </div>
+                ${isAdmin() ? `<button type="button" data-promote-project="${p.id}" class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full transition-colors shrink-0 ${p.promoted ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-indigo-700'}">
+                  <i data-lucide="megaphone" class="w-3 h-3"></i>
+                  <span>${p.promoted ? 'Promoted' : 'Promote'}</span>
+                </button>` : (p.promoted ? `<span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-600 text-white shrink-0"><i data-lucide="megaphone" class="w-3 h-3"></i><span>Promoted</span></span>` : '')}
+              </div>
+              <p class="text-xs text-slate-500 mt-1.5">${escapeHtml(p.summary)}</p>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold flex items-center justify-center">
+                  ${escapeHtml((p.assignee || '?').charAt(0).toUpperCase())}
+                </div>
+                <div>
+                  <p class="text-xs font-semibold text-slate-800">${escapeHtml(p.assignee)}</p>
+                  <p class="text-[11px] text-slate-400">${escapeHtml(p.role)} &bull; Due ${escapeHtml(p.dueDate)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${isAdmin() ? `<select data-project-status="${p.id}" class="text-[11px] font-medium px-2 py-1 rounded-lg border ${statusColor}" aria-label="Project status">
+                  <option value="In Progress" ${p.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                  <option value="Review" ${p.status === 'Review' ? 'selected' : ''}>Review</option>
+                  <option value="Completed" ${p.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                </select>
+                <button type="button" data-delete-project="${p.id}" class="text-slate-300 hover:text-rose-500 p-1" title="Remove project">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>` : `<span class="text-[11px] font-medium px-2 py-1 rounded-lg border ${statusColor}">${escapeHtml(p.status)}</span>`}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAuth() {
+      const overlay = document.getElementById('loginOverlay');
+      const pill = document.getElementById('userSessionPill');
+      const text = document.getElementById('userSessionText');
+      const roleBadge = document.getElementById('userRoleBadge');
+      const mobileBtn = document.getElementById('switchUserBtnMobile');
+      const adminTabBtn = document.getElementById('adminTabBtn');
+      const resetDesk = document.getElementById('resetDemoBtnDesktop');
+      const resetMob = document.getElementById('resetDemoBtn');
+
+      document.querySelector('header h1').textContent = state.siteTitle || 'OIO Workspace';
+      document.querySelector('header p').textContent = state.siteSubtitle || 'Group 30 • Schedule, Reminders, Attendance & Projects';
+
+      if (!state.currentUser) {
+        overlay.classList.remove('hidden');
+        overlay.classList.add('flex');
+        pill.classList.add('hidden');
+        pill.classList.remove('md:inline-flex');
+        adminTabBtn.classList.add('hidden');
+        adminTabBtn.classList.remove('flex');
+        resetDesk.classList.add('hidden');
+        resetDesk.classList.remove('md:inline-flex');
+        resetMob.classList.add('hidden');
+        mobileBtn.textContent = 'Sign In';
+      } else {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('flex');
+        pill.classList.remove('hidden');
+        pill.classList.add('md:inline-flex');
+        text.textContent = `${state.currentUser.id} • ${state.currentUser.name}`;
+        roleBadge.textContent = state.currentUser.label;
+        mobileBtn.textContent = state.currentUser.id;
+        state.voterName = `${state.currentUser.name} (${state.currentUser.id})`;
+
+        const superAdmin = isSuperAdmin();
+        adminTabBtn.classList.toggle('hidden', !superAdmin);
+        adminTabBtn.classList.toggle('flex', superAdmin);
+        resetDesk.classList.toggle('hidden', !superAdmin);
+        resetDesk.classList.toggle('md:inline-flex', superAdmin);
+        resetMob.classList.toggle('hidden', !superAdmin);
+        if (!superAdmin && state.activeTab === 'admin') {
+          state.activeTab = 'schedule';
+        }
+      }
+
+      const adminButtons = ['openAddClassBtn', 'openAddTaskBtn', 'openAddProjectBtn'];
+      adminButtons.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !isAdmin());
+      });
+      const pollBtn = document.getElementById('openAddPollBtn');
+      if (pollBtn) pollBtn.classList.toggle('hidden', !canManageAttendance());
+    }
+
+    function renderAdminPanel() {
+      if (!isSuperAdmin()) return;
+      document.getElementById('siteTitleInput').value = state.siteTitle || 'OIO Workspace';
+      document.getElementById('siteSubtitleInput').value = state.siteSubtitle || '';
+      document.getElementById('adminRosterList').innerHTML = AUTHORIZED_MEMBERS.map(m => {
+        const badge = m.access === 'superadmin'
+          ? 'bg-indigo-600 text-white'
+          : m.access === 'admin'
+            ? 'bg-violet-100 text-violet-800'
+            : m.access === 'attendance_mod'
+              ? 'bg-emerald-100 text-emerald-800'
+              : 'bg-slate-100 text-slate-700';
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70">
+            <div>
+              <p class="text-xs font-semibold text-slate-900">${escapeHtml(m.name)}</p>
+              <p class="text-[11px] font-mono text-slate-500">${escapeHtml(m.id)}</p>
+            </div>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${badge}">${escapeHtml(m.label)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function loginWithId(rawId) {
+      const cleanId = (rawId || '').trim().toUpperCase();
+      const err = document.getElementById('loginErrorMsg');
+      const member = AUTHORIZED_MEMBERS.find(m => m.id === cleanId);
+
+      if (!member) {
+        err.textContent = `Access denied: "${cleanId || 'empty'}" is not an authorized OIO ID.`;
+        err.classList.remove('hidden');
+        return;
+      }
+
+      err.classList.add('hidden');
+      state.currentUser = member;
+      state.voterName = `${member.name} (${member.id})`;
+      saveState();
+      renderAll();
+      showToast(`Signed in as ${member.name} (${member.id})`);
+    }
+
+    function renderAll() {
+      renderAuth();
+      renderKPIs();
+      renderSchedule();
+      renderTasks();
+      renderAttendance();
+      renderProjects();
+      renderAdminPanel();
+      switchTab(state.activeTab);
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalBody').innerHTML = html;
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modalBackdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    // Event Wiring
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('weekSelect').addEventListener('change', e => {
+      state.weekFilter = e.target.value;
+      saveState();
+      renderSchedule();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('subjectFilter').addEventListener('change', e => {
+      state.subjectFilter = e.target.value;
+      saveState();
+      renderSchedule();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('taskFilterBtns').addEventListener('click', e => {
+      const btn = e.target.closest('.task-filter-btn');
+      if (!btn) return;
+      state.taskFilter = btn.dataset.taskFilter;
+      saveState();
+      renderTasks();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('taskPriorityFilter').addEventListener('change', e => {
+      state.taskPriorityFilter = e.target.value;
+      saveState();
+      renderTasks();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('voterNameInput').addEventListener('input', e => {
+      state.voterName = e.target.value;
+      saveState();
+      renderAttendance();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('projectStatusFilter').addEventListener('change', e => {
+      state.projectStatusFilter = e.target.value;
+      saveState();
+      renderProjects();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    // Delegated clicks for dynamic lists
+    document.getElementById('scheduleGrid').addEventListener('click', e => {
+      const del = e.target.closest('[data-delete-class]');
+      if (del) {
+        state.classes = state.classes.filter(c => c.id !== del.dataset.deleteClass);
+        saveState();
+        renderAll();
+        showToast('Class removed from schedule');
+        return;
+      }
+      const pollBtn = e.target.closest('[data-poll-from-class]');
+      if (pollBtn) {
+        const cls = state.classes.find(c => c.id === pollBtn.dataset.pollFromClass);
+        if (!cls) return;
+        const title = `${cls.subject} (${formatDayLabel(cls.date)} • ${cls.start})`;
+        if (!state.polls.some(p => p.title === title)) {
+          state.polls.unshift({
+            id: 'p_' + Date.now(),
+            title,
+            location: cls.location,
+            votes: { [(state.voterName || 'Sayed').trim() || 'Sayed']: 'Attending' }
+          });
+          saveState();
+        }
+        state.activeTab = 'attendance';
+        renderAll();
+        showToast('Attendance poll ready');
+      }
+    });
+
+    document.getElementById('tasksList').addEventListener('change', e => {
+      const toggle = e.target.closest('[data-toggle-task]');
+      if (toggle) {
+        const task = state.tasks.find(t => t.id === toggle.dataset.toggleTask);
+        if (task) {
+          task.done = toggle.checked;
+          saveState();
+          renderKPIs();
+          renderTasks();
+          if (window.lucide) lucide.createIcons();
+        }
+      }
+    });
+
+    document.getElementById('tasksList').addEventListener('click', e => {
+      const del = e.target.closest('[data-delete-task]');
+      if (del) {
+        state.tasks = state.tasks.filter(t => t.id !== del.dataset.deleteTask);
+        saveState();
+        renderKPIs();
+        renderTasks();
+        if (window.lucide) lucide.createIcons();
+        showToast('Reminder deleted');
+      }
+    });
+
+    document.getElementById('attendancePollsList').addEventListener('click', e => {
+      const voteBtn = e.target.closest('[data-vote-poll]');
+      if (voteBtn) {
+        const poll = state.polls.find(p => p.id === voteBtn.dataset.votePoll);
+        const voter = state.currentUser ? `${state.currentUser.name} (${state.currentUser.id})` : ((state.voterName || 'Guest').trim() || 'Guest');
+        if (poll) {
+          poll.votes[voter] = voteBtn.dataset.voteChoice;
+          saveState();
+          renderKPIs();
+          renderAttendance();
+          if (window.lucide) lucide.createIcons();
+          showToast(`Voted "${voteBtn.dataset.voteChoice}" as ${voter}`);
+        }
+        return;
+      }
+      const modBtn = e.target.closest('[data-mod-vote-poll]');
+      if (modBtn && canManageAttendance()) {
+        const pollId = modBtn.dataset.modVotePoll;
+        const poll = state.polls.find(p => p.id === pollId);
+        const sel = document.querySelector(`[data-mod-member-select="${pollId}"]`);
+        if (poll && sel) {
+          const targetMember = sel.value;
+          poll.votes[targetMember] = modBtn.dataset.modChoice;
+          saveState();
+          renderKPIs();
+          renderAttendance();
+          if (window.lucide) lucide.createIcons();
+          showToast(`Updated ${targetMember} to ${modBtn.dataset.modChoice}`);
+        }
+        return;
+      }
+      const del = e.target.closest('[data-delete-poll]');
+      if (del) {
+        state.polls = state.polls.filter(p => p.id !== del.dataset.deletePoll);
+        saveState();
+        renderKPIs();
+        renderAttendance();
+        if (window.lucide) lucide.createIcons();
+        showToast('Poll removed');
+      }
+    });
+
+    document.getElementById('projectsGrid').addEventListener('click', e => {
+      const promo = e.target.closest('[data-promote-project]');
+      if (promo) {
+        const proj = state.projects.find(p => p.id === promo.dataset.promoteProject);
+        if (proj) {
+          proj.promoted = !proj.promoted;
+          saveState();
+          renderKPIs();
+          renderProjects();
+          if (window.lucide) lucide.createIcons();
+          showToast(proj.promoted ? 'Project promoted to spotlight' : 'Removed from spotlight');
+        }
+        return;
+      }
+      const del = e.target.closest('[data-delete-project]');
+      if (del) {
+        state.projects = state.projects.filter(p => p.id !== del.dataset.deleteProject);
+        saveState();
+        renderKPIs();
+        renderProjects();
+        if (window.lucide) lucide.createIcons();
+        showToast('Project removed');
+      }
+    });
+
+    document.getElementById('projectsGrid').addEventListener('change', e => {
+      const sel = e.target.closest('[data-project-status]');
+      if (sel) {
+        const proj = state.projects.find(p => p.id === sel.dataset.projectStatus);
+        if (proj) {
+          proj.status = sel.value;
+          saveState();
+          renderProjects();
+          if (window.lucide) lucide.createIcons();
+          showToast('Project status updated');
+        }
+      }
+    });
+
+    // Modal Openers
+    document.getElementById('openAddClassBtn').addEventListener('click', () => {
+      openModal('Add Class to Schedule', `
+        <form id="addClassForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Subject</label>
+            <input name="subject" required placeholder="e.g., Anatomy" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Date</label>
+              <input name="date" type="date" value="2026-12-21" required class="w-full text-xs border border-slate-200 rounded-lg px-2 py-2" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Start</label>
+              <input name="start" type="time" value="08:00" required class="w-full text-xs border border-slate-200 rounded-lg px-2 py-2" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">End</label>
+              <input name="end" type="time" value="09:35" required class="w-full text-xs border border-slate-200 rounded-lg px-2 py-2" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Room / Location</label>
+            <input name="location" required placeholder="e.g., Administration corpus, 411" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Instructor</label>
+            <input name="instructor" placeholder="Optional" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">Save Class</button>
+        </form>
+      `);
+      document.getElementById('addClassForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.classes.push({
+          id: 'c_' + Date.now(),
+          subject: fd.get('subject'),
+          date: fd.get('date'),
+          start: fd.get('start'),
+          end: fd.get('end'),
+          location: fd.get('location'),
+          instructor: fd.get('instructor')
+        });
+        saveState();
+        closeModal();
+        renderAll();
+        showToast('Class added');
+      });
+    });
+
+    document.getElementById('openAddTaskBtn').addEventListener('click', () => {
+      openModal('Add Task Reminder', `
+        <form id="addTaskForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Task / Homework</label>
+            <input name="title" required placeholder="e.g., Complete Biology lab worksheet" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Subject</label>
+              <input name="subject" required value="Medical Biology" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Due Date</label>
+              <input name="dueDate" type="date" value="2026-12-22" required class="w-full text-sm border border-slate-200 rounded-lg px-2 py-2" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Reminder Lead</label>
+              <select name="remindRule" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-2">
+                <option value="1 day before">1 day before</option>
+                <option value="Same day">Same day</option>
+                <option value="2 days before">2 days before</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Priority</label>
+              <select name="priority" class="w-full text-sm border border-slate-200 rounded-lg px-2 py-2">
+                <option value="High">High</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">Save Reminder</button>
+        </form>
+      `);
+      document.getElementById('addTaskForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.tasks.unshift({
+          id: 't_' + Date.now(),
+          title: fd.get('title'),
+          subject: fd.get('subject'),
+          dueDate: fd.get('dueDate'),
+          remindRule: fd.get('remindRule'),
+          priority: fd.get('priority'),
+          done: false
+        });
+        saveState();
+        closeModal();
+        renderKPIs();
+        renderTasks();
+        if (window.lucide) lucide.createIcons();
+        showToast('Reminder added');
+      });
+    });
+
+    document.getElementById('openAddPollBtn').addEventListener('click', () => {
+      openModal('New Attendance Poll', `
+        <form id="addPollForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Session Title</label>
+            <input name="title" required placeholder="e.g., Biochemistry (Sat, Dec 26 • 08:00)" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Location</label>
+            <input name="location" required placeholder="e.g., Morphological corpus 1/2-304" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">Create Poll</button>
+        </form>
+      `);
+      document.getElementById('addPollForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const voter = (state.voterName || 'Sayed').trim() || 'Sayed';
+        state.polls.unshift({
+          id: 'p_' + Date.now(),
+          title: fd.get('title'),
+          location: fd.get('location'),
+          votes: { [voter]: 'Attending' }
+        });
+        saveState();
+        closeModal();
+        renderKPIs();
+        renderAttendance();
+        if (window.lucide) lucide.createIcons();
+        showToast('Attendance poll created');
+      });
+    });
+
+    document.getElementById('openAddProjectBtn').addEventListener('click', () => {
+      openModal('Assign & Promote Project', `
+        <form id="addProjectForm" class="space-y-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Project Title</label>
+            <input name="title" required placeholder="e.g., Physiology Case Presentation" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Assigned To</label>
+              <input name="assignee" required placeholder="e.g., Sayed Rakib" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Role / Scope</label>
+              <input name="role" required placeholder="e.g., Presenter" class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-medium text-slate-700 mb-1">Due Date</label>
+              <input name="dueDate" type="date" value="2026-12-27" required class="w-full text-sm border border-slate-200 rounded-lg px-2 py-2" />
+            </div>
+            <div class="flex items-end pb-2">
+              <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+                <input name="promoted" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600" />
+                <span>Promote in Spotlight</span>
+              </label>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-700 mb-1">Summary</label>
+            <textarea name="summary" rows="2" placeholder="Brief scope of work..." class="w-full text-sm border border-slate-200 rounded-lg px-3 py-2"></textarea>
+          </div>
+          <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium py-2 rounded-lg">Assign Project</button>
+        </form>
+      `);
+      document.getElementById('addProjectForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.projects.unshift({
+          id: 'pr_' + Date.now(),
+          title: fd.get('title'),
+          assignee: fd.get('assignee'),
+          role: fd.get('role'),
+          dueDate: fd.get('dueDate'),
+          status: 'In Progress',
+          promoted: fd.get('promoted') === 'on',
+          summary: fd.get('summary') || 'Assigned team deliverable.'
+        });
+        saveState();
+        closeModal();
+        renderKPIs();
+        renderProjects();
+        if (window.lucide) lucide.createIcons();
+        showToast('Project assigned');
+      });
+    });
+
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    document.getElementById('modalBackdrop').addEventListener('click', e => {
+      if (e.target.id === 'modalBackdrop') closeModal();
+    });
+
+    function resetDemo() {
+      state = cloneDefaults();
+      saveState();
+      renderAll();
+      showToast('Workspace reset to default');
+    }
+    document.getElementById('resetDemoBtn').addEventListener('click', resetDemo);
+    document.getElementById('resetDemoBtnDesktop').addEventListener('click', resetDemo);
+
+    document.getElementById('projectScopeToggle').addEventListener('click', e => {
+      const btn = e.target.closest('.proj-scope-btn');
+      if (!btn) return;
+      state.projectScope = btn.dataset.projScope;
+      saveState();
+      renderProjects();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', e => {
+      e.preventDefault();
+      loginWithId(document.getElementById('loginIdInput').value);
+    });
+
+    document.getElementById('siteConfigForm').addEventListener('submit', e => {
+      e.preventDefault();
+      if (!isSuperAdmin()) return;
+      state.siteTitle = document.getElementById('siteTitleInput').value.trim() || 'OIO Workspace';
+      state.siteSubtitle = document.getElementById('siteSubtitleInput').value.trim() || 'Group 30';
+      saveState();
+      renderAuth();
+      showToast('Site settings updated');
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      if (!isSuperAdmin()) return;
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'oio_workspace_backup.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Workspace JSON exported');
+    });
+
+    function openSwitchUser() {
+      state.currentUser = null;
+      document.getElementById('loginIdInput').value = '';
+      document.getElementById('loginErrorMsg').classList.add('hidden');
+      saveState();
+      renderAuth();
+    }
+    document.getElementById('switchUserBtn').addEventListener('click', openSwitchUser);
+    document.getElementById('switchUserBtnMobile').addEventListener('click', openSwitchUser);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      }
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('installPwaBtn');
+      window.addEventListener('beforeinstallprompt', e => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.classList.remove('hidden');
+        installBtn.classList.add('inline-flex');
+      });
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        installBtn.classList.add('hidden');
+        installBtn.classList.remove('inline-flex');
+      });
+    });
+  </script>
+</body>
+</html>
